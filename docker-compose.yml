@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  frontend:
+    image: httpd:2.4-alpine
+    container_name: frontend_container
+    ports:
+      - "8080:80"
+    volumes:
+      - ./src/frontend:/usr/local/apache2/htdocs/
+    networks:
+      - frontend_net
+    depends_on:
+      - backend
+
+  backend:
+    build: ./src/backend
+    container_name: backend_container
+    ports:
+      - "5000:5000"
+    environment:
+      - DB_HOST=database_container
+      - DB_USER=root
+      - DB_PASSWORD=my_secret_password
+      - DB_NAME=mytaskdb
+    networks:
+      - frontend_net
+      - backend_net
+    depends_on:
+      - database
+
+  database:
+    image: mariadb:10.11
+    container_name: database_container
+    ports:
+      - "3306:3306"
+    environment:
+      - MARIADB_ROOT_PASSWORD=my_secret_password
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - backend_net
+
+networks:
+  frontend_net:
+    driver: bridge
+  backend_net:
+    driver: bridge
+
+volumes:
+  mariadb_data:
